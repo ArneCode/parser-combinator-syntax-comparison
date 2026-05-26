@@ -13,7 +13,16 @@ pub fn roll(input: &str) -> IResult<&str, Roll> {
 }
 
 fn main() {
-    let cases = [("2d6", Roll { count: 2, sides: 6 }), ("1d20", Roll { count: 1, sides: 20 })];
+    let cases = [
+        ("2d6", Roll { count: 2, sides: 6 }),
+        (
+            "1d20",
+            Roll {
+                count: 1,
+                sides: 20,
+            },
+        ),
+    ];
     for (input, expected) in &cases {
         let (rest, got) = roll(input).unwrap_or_else(|e| panic!("{input}: {e:?}"));
         assert_eq!(rest, "", "{input}: trailing input: {rest:?}");

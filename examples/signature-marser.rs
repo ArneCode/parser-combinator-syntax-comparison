@@ -1,6 +1,6 @@
 use marser::{
     capture,
-    matcher::{Matcher, many, one_or_more, optional},
+    matcher::{Matcher, many, optional},
     one_of::one_of,
     parser::Parser,
 };
@@ -16,8 +16,8 @@ pub fn ident<'src>() -> impl Parser<'src, &'src str, Output = &'src str> {
     capture!((
         bind_slice!(
             (
-                one_or_more(one_of(('a'..='z', 'A'..='Z', '_'))),
-                many(one_of(('a'..='z', 'A'..='Z', '0'..='9', '_')))
+                'a'..='z',
+                many(one_of(('a'..='z', '0'..='9')))
             ),
             slice as &'src str
         ),
@@ -71,15 +71,15 @@ fn main() {
             },
         ),
         (
-            "fn foo(a, b) -> Ret",
+            "fn foo( a , b )",
             FnSignature {
                 name: "foo",
                 args: vec!["a", "b"],
-                return_type: Some("Ret"),
+                return_type: None,
             },
         ),
         (
-            "fn  bar  (  x  ,  y  )  ->  z",
+            "fn bar ( x , y ) -> z",
             FnSignature {
                 name: "bar",
                 args: vec!["x", "y"],
@@ -91,7 +91,11 @@ fn main() {
         let (got, errors) = fn_signature()
             .parse_str(input)
             .unwrap_or_else(|e| panic!("{input}: {e:?}"));
-        assert!(errors.is_empty(), "{input}: {} recoverable error(s)", errors.len());
+        assert!(
+            errors.is_empty(),
+            "{input}: {} recoverable error(s)",
+            errors.len()
+        );
         assert_eq!(&got, expected, "{input}");
     }
     eprintln!("signature-marser: {} ok", cases.len());

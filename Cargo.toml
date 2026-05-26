@@ -5,5 +5,5 @@ edition = "2024"
 
 [dependencies]
 chumsky = "0.13.0"
-marser = "0.1.3"
+marser = { version = "0.1.3", features = ["annotate-snippets"] }
 nom = "8.0.0"

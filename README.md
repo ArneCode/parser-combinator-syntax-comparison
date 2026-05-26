@@ -13,7 +13,7 @@ Each library has two examples: a minimal dice notation parser and a slightly ric
 | Example | Grammar | Libraries |
 |---------|---------|-----------|
 | `dice-*` | Dice rolls like `2d6`, `1d20` | nom, chumsky, marser |
-| `signature-*` | Rust-like fn signatures, e.g. `fn foo(a, b) -> Ret` | nom, chumsky, marser |
+| `signature-*` | `fn name(args)->ret` with lowercase idents (`IDENT = [a-z][a-z0-9]*`) | nom, chumsky, marser |
 
 Source files live under [`examples/`](examples/).
 

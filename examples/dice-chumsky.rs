@@ -6,21 +6,30 @@ pub struct Roll {
     pub sides: u32,
 }
 
-// 1. Idiomatic integer parsing using text primitives
-pub fn number<'src>() -> impl Parser<'src, &'src str, u32, extra::Err<Rich<'src, char>>> + Clone {
-    text::int(10).map(|s: &str| s.parse::<u32>().expect("matched only digits"))
+type Err<'src> = extra::Err<Rich<'src, char>>;
+
+pub fn number<'src>() -> impl Parser<'src, &'src str, u32, Err<'src>> {
+    text::int(10).map(|s: &str| s.parse::<u32>()).unwrapped()
 }
 
-// 2. Clear sequential composition without tuple hell
-pub fn roll<'src>() -> impl Parser<'src, &'src str, Roll, extra::Err<Rich<'src, char>>> + Clone {
+pub fn roll<'src>() -> impl Parser<'src, &'src str, Roll, Err<'src>> {
     number()
-        .then_ignore(just('d')) // Matches 'd' but cleanly drops it from the output
-        .then(number()) // Combines into a simple (count, sides) tuple
+        .then_ignore(just('d'))
+        .then(number())
         .map(|(count, sides)| Roll { count, sides })
 }
 
 fn main() {
-    let cases = [("2d6", Roll { count: 2, sides: 6 }), ("1d20", Roll { count: 1, sides: 20 })];
+    let cases = [
+        ("2d6", Roll { count: 2, sides: 6 }),
+        (
+            "1d20",
+            Roll {
+                count: 1,
+                sides: 20,
+            },
+        ),
+    ];
     for (input, expected) in &cases {
         let got = roll()
             .parse(input)

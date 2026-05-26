@@ -7,20 +7,26 @@ pub struct FnSignature<'src> {
     pub return_type: Option<&'src str>,
 }
 
-pub fn fn_signature<'src>()
--> impl Parser<'src, &'src str, FnSignature<'src>, extra::Err<Rich<'src, char>>> {
-    let ident = text::ident().to_slice().padded();
+type Err<'src> = extra::Err<Rich<'src, char>>;
 
-    let args = ident
+pub fn ident<'src>() -> impl Parser<'src, &'src str, &'src str, Err<'src>> {
+    one_of('a'..='z')
+        .then(one_of('a'..='z').or(one_of('0'..='9')).repeated())
+        .to_slice()
+}
+
+pub fn fn_signature<'src>() -> impl Parser<'src, &'src str, FnSignature<'src>, Err<'src>> {
+    let args = ident()
+        .padded()
         .separated_by(just(',').padded())
         .collect::<Vec<_>>()
         .delimited_by(just('(').padded(), just(')').padded());
 
-    let return_type = just("->").padded().ignore_then(ident).or_not();
+    let return_type = just("->").padded().ignore_then(ident()).or_not();
 
     just("fn")
         .padded()
-        .ignore_then(ident)
+        .ignore_then(ident())
         .then(args)
         .then(return_type)
         .map(|((name, args), return_type)| FnSignature {
@@ -41,15 +47,15 @@ fn main() {
             },
         ),
         (
-            "fn foo(a, b) -> Ret",
+            "fn foo( a , b )",
             FnSignature {
                 name: "foo",
                 args: vec!["a", "b"],
-                return_type: Some("Ret"),
+                return_type: None,
             },
         ),
         (
-            "fn  bar  (  x  ,  y  )  ->  z",
+            "fn bar ( x , y ) -> z",
             FnSignature {
                 name: "bar",
                 args: vec!["x", "y"],

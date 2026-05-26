@@ -10,7 +10,7 @@ struct Roll {
 }
 
 // A parser that can parse a number
-fn number<'src>() -> impl Parser<'src, &'src str, Output = u32> + Clone {
+fn number<'src>() -> impl Parser<'src, &'src str, Output = u32> {
     // capture defines a parser. It consists of a matcher (the part before `=>`)
     // and a Rust expression that builds the output value (the part after `=>`).
     capture!(
@@ -21,12 +21,12 @@ fn number<'src>() -> impl Parser<'src, &'src str, Output = u32> + Clone {
         => // we can then define how to build the output value from the bound variables
             number_slice // we use the captured slice of digits
                 .parse() // and parse it into a u32
-                .expect("matched only digits")
+                .unwrap()
     )
 }
 
 // A parser that can parse a roll like `2d6`
-fn roll<'src>() -> impl Parser<'src, &'src str, Output = Roll> + Clone {
+fn roll<'src>() -> impl Parser<'src, &'src str, Output = Roll> {
     // we again define a parser with capture!, this time for the whole roll
     capture!(
         ( // we define a sequence by putting multiple matchers in a tuple
@@ -41,12 +41,25 @@ fn roll<'src>() -> impl Parser<'src, &'src str, Output = Roll> + Clone {
 }
 
 fn main() {
-    let cases = [("2d6", Roll { count: 2, sides: 6 }), ("1d20", Roll { count: 1, sides: 20 })];
+    let cases = [
+        ("2d6", Roll { count: 2, sides: 6 }),
+        (
+            "1d20",
+            Roll {
+                count: 1,
+                sides: 20,
+            },
+        ),
+    ];
     for (input, expected) in &cases {
         let (got, errors) = roll()
             .parse_str(input)
             .unwrap_or_else(|e| panic!("{input}: {e:?}"));
-        assert!(errors.is_empty(), "{input}: {} recoverable error(s)", errors.len());
+        assert!(
+            errors.is_empty(),
+            "{input}: {} recoverable error(s)",
+            errors.len()
+        );
         assert_eq!(got, *expected, "{input}");
     }
     eprintln!("dice-marser: {} ok", cases.len());

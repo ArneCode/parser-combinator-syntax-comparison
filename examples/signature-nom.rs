@@ -1,13 +1,11 @@
 use nom::{
     IResult, Parser,
     bytes::complete::{tag, take_while},
-    character::{
-        char,
-        complete::{multispace0, satisfy},
-    },
+    character::complete::{char, multispace0, satisfy},
     combinator::{opt, recognize},
+    error::Error,
     multi::separated_list0,
-    sequence::{delimited, preceded, terminated},
+    sequence::{delimited, preceded},
 };
 
 #[derive(Debug, PartialEq)]
@@ -17,17 +15,16 @@ pub struct FnSignature<'src> {
     pub return_type: Option<&'src str>,
 }
 
-fn ws<'a, O, P>(inner: P) -> impl Parser<&'a str, Output = O, Error = nom::error::Error<&'a str>>
-where
-    P: Parser<&'a str, Output = O, Error = nom::error::Error<&'a str>>,
-{
-    terminated(inner, multispace0)
+fn ws<'a, O>(
+    parser: impl Parser<&'a str, Output = O, Error = Error<&'a str>>,
+) -> impl Parser<&'a str, Output = O, Error = Error<&'a str>> {
+    delimited(multispace0, parser, multispace0)
 }
 
 fn ident(input: &str) -> IResult<&str, &str> {
     recognize((
-        satisfy(|c: char| c.is_ascii_alphabetic() || c == '_'),
-        take_while(|c: char| c.is_ascii_alphanumeric() || c == '_'),
+        satisfy(|c: char| c.is_ascii_alphabetic()),
+        take_while(|c: char| c.is_ascii_alphanumeric()),
     ))
     .parse(input)
 }
@@ -40,7 +37,7 @@ pub fn fn_signature(input: &str) -> IResult<&str, FnSignature<'_>> {
             separated_list0(ws(char(',')), ws(ident)),
             ws(char(')')),
         ),
-        opt(preceded(ws(tag("->")), ws(ident))),
+        opt(preceded(ws(tag("->")), ident)),
     )
         .map(|(name, args, return_type)| FnSignature {
             name,
@@ -61,15 +58,15 @@ fn main() {
             },
         ),
         (
-            "fn foo(a, b) -> Ret",
+            "fn foo( a , b )",
             FnSignature {
                 name: "foo",
                 args: vec!["a", "b"],
-                return_type: Some("Ret"),
+                return_type: None,
             },
         ),
         (
-            "fn  bar  (  x  ,  y  )  ->  z",
+            "fn bar ( x , y ) -> z",
             FnSignature {
                 name: "bar",
                 args: vec!["x", "y"],
